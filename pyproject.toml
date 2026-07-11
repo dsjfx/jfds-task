@@ -1,0 +1,20 @@
+[project]
+name = "jfds-task"
+version = "0.1.0"
+description = ""
+authors = [{ name = "dsjfx", email = "dgx_123@tutamail.com" }]
+license = "GNU GENERAL PUBLIC LICENSE Version 2"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi (>=0.139.0,<0.140.0)",
+  "uvicorn (>=0.51.0,<0.52.0)",
+  "aiomysql (>=0.3.2,<0.4.0)",
+  "python-dotenv (>=1.2.2,<2.0.0)",
+  "pydantic (>=2.13.4,<3.0.0)",
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
