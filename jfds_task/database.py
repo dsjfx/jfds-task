@@ -1,6 +1,7 @@
-import aiomysql
-from dotenv import load_dotenv
 import os
+import aiomysql
+from contextlib import asynccontextmanager
+from dotenv import load_dotenv
 
 # Parse a .env file and then load all the variables found as 
 # environment variables.
@@ -20,6 +21,35 @@ DB_CONFIG = {
 
 # Global variable to hold the connection pool instance.
 pool = None
+
+@asynccontextmanager
+async def transaction():
+    """
+    Transaction context manager for executing multiple SQL statements
+    in a single transaction. If an exception occurs, the transaction is
+    rolled back; otherwise, it is committed.
+    Usage:
+        async with transaction() as cursor:
+            await cursor.execute("SQL STATEMENT", params)
+    """
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        # Disable autocommit to allow for transaction control
+        await conn.autocommit(False)
+
+        async with conn.cursor(aiomysql.DictCursor) as cursor:
+            try:
+                yield cursor
+                # commit the transaction if no exceptions occurred
+                await conn.commit()
+            except Exception:
+                # rollback the transaction if an exception occurred
+                await conn.rollback()
+                raise
+            finally:
+                # ensure autocommit is restored to True after the transaction
+                await conn.autocommit(True)
+
 
 async def get_pool():
     """
@@ -43,6 +73,7 @@ async def get_pool():
     # Returns the existing or newly created pool
     return pool
 
+
 async def close_pool():
     """
     Properly shuts down the database connection pool.
@@ -60,6 +91,7 @@ async def close_pool():
         # Sets None to allow re-creation later
         pool = None
         print("✅ The database connection pool has been closed.")
+
 
 async def execute_query(sql: str, params: tuple = None, fetch_one: bool = False):
     """
@@ -93,6 +125,7 @@ async def execute_query(sql: str, params: tuple = None, fetch_one: bool = False)
             # Returns rowcount (number of affected rows)
             else:
                 return cursor.rowcount
+
 
 async def execute_insert(sql: str, params: tuple = None):
     """

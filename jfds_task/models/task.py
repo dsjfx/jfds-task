@@ -4,30 +4,30 @@ from pydantic import BaseModel, Field
 from datetime import date, time
 from typing import Optional
     
-# class TaskStatus(str, Enum):
-#     """
-#     Enum representing the status of a task.
-#     """
-#     NOT_STARTED = "not_started"
-#     IN_PROGRESS = "in_progress"
-#     DONE = "done"
-#     OVERDUE = "overdue"
+class TaskStatus(str, Enum):
+    """
+    Enum representing the status of a task.
+    """
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    OVERDUE = "overdue"
 
-#     def get_display(self) -> str:
-#         return {
-#             TaskStatus.NOT_STARTED: "未开始",
-#             TaskStatus.IN_PROGRESS: "进行中",
-#             TaskStatus.DONE: "已完成",
-#             TaskStatus.OVERDUE: "已逾期",
-#         }[self]
+    def get_display(self) -> str:
+        return {
+            TaskStatus.NOT_STARTED: "未开始",
+            TaskStatus.IN_PROGRESS: "进行中",
+            TaskStatus.DONE: "已完成",
+            TaskStatus.OVERDUE: "已逾期",
+        }[self]
 
-#     def get_color(self) -> str:
-#         return {
-#             TaskStatus.NOT_STARTED: "#d5dce8",
-#             TaskStatus.IN_PROGRESS: "#5a6a8a",
-#             TaskStatus.DONE: "#4a7a5c",
-#             TaskStatus.OVERDUE: "#b15353",
-#         }[self]
+    def get_color(self) -> str:
+        return {
+            TaskStatus.NOT_STARTED: "#d5dce8",
+            TaskStatus.IN_PROGRESS: "#5a6a8a",
+            TaskStatus.DONE: "#4a7a5c",
+            TaskStatus.OVERDUE: "#b15353",
+        }[self]
 
 class TaskCreate(BaseModel):
     """

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-from jfds_task.routes import tasks
+from jfds_task.routes import auth, tasks
 from jfds_task.database import get_pool, close_pool
 
 @asynccontextmanager
@@ -11,7 +11,7 @@ async def lifespan(app: FastAPI):
     await get_pool()
     print("✅ database connection pool established.")
     
-    yield  # 服务运行期间
+    yield  # serve the application while running
     
     # --- shutdown: execute on shutdown ---
     print("🛑 service shutting down...")
@@ -35,6 +35,7 @@ app.add_middleware(
 )
 
 app.include_router(tasks.router)
+app.include_router(auth.router)
 
 @app.get("/")
 async def root():
