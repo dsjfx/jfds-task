@@ -1,3 +1,6 @@
+import os
+import uvicorn
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -40,4 +43,15 @@ app.include_router(auth.router)
 @app.get("/")
 async def root():
   return {"message": "Gantt Chart API is running", "docs": "/docs"}
+
+PORT = int(os.getenv("PORT", 8000))
+HOST = os.getenv("HOST", "0.0.0.0")
+
+def main():
+   print(f"Starting server on {HOST}:{PORT}")
+   uvicorn.run("jfds_task.main:app", host=HOST, port=PORT, reload=True)
+
+if __name__ == "__main__":
+  # 从 app.main 模块中导入 app 对象，然后启动服务器
+  main()
 

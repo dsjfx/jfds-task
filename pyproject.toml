@@ -16,8 +16,18 @@ dependencies = [
   "bcrypt (>=5.0.0,<6.0.0)",
   "python-multipart (>=0.0.32,<0.0.33)",
 ]
-
+packages = [{ include = "jfds_task" }, { include = "run.py", format = "sdist" }]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+
+[[tool.poetry.source]]
+name = "tuna"
+url = "https://pypi.tuna.tsinghua.edu.cn/simple/"
+priority = "primary"
+
+
+[[tool.poetry.source]]
+name = "PyPI"
+priority = "supplemental"

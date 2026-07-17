@@ -1,5 +1,5 @@
 from .response import ApiResponse, success, error
-from .task import TaskResponse, TaskCreate, TaskUpdate, TaskToggleDone, TaskStatus
+from .task import TaskResponse, TaskCreate, TaskUpdate, TaskToggleDone, TaskStatus, TaskDescriptionUpdate
 from .user import UserLogin, UserRegister, TokenResponse, UserInfo, LoginResponse
 
 __all__ = [
@@ -13,6 +13,7 @@ __all__ = [
     "TaskUpdate",
     "TaskToggleDone",
     "TaskStatus",
+    "TaskDescriptionUpdate",
     # user
     "UserLogin",
     "UserRegister",

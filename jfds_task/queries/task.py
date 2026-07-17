@@ -13,15 +13,17 @@
 GET_TASKS_BY_DATE = """
     SELECT 
         id, 
-        name, 
+        name,
+        description,
         plan_date,
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
         is_done,
+        user_id,
         DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
     FROM ds_tasks
-    WHERE status = 1 and plan_date = %s
+    WHERE status = 1 and plan_date = %s and user_id = %s
     ORDER BY is_done ASC, start_time ASC
 """
 
@@ -32,11 +34,13 @@ GET_TASKS_BY_DATE = """
 GET_TASK_BY_ID = """
     SELECT 
         id, 
-        name, 
+        name,
+        description,
         plan_date,
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
         is_done,
+        user_id,
         DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
     FROM ds_tasks
@@ -48,8 +52,17 @@ GET_TASK_BY_ID = """
 # Insert a new task into `ds_tasks` with `name`, `status`, `plan_date`,
 # `start_time`, and `end_time`.
 CREATE_TASK = """
-    INSERT INTO ds_tasks (name, plan_date, start_time, end_time)
-    VALUES (%s, %s, %s, %s)
+    INSERT INTO ds_tasks (name, plan_date, start_time, end_time, user_id)
+    VALUES (%s, %s, %s, %s, %s)
+"""
+
+# -----------------------------------------------------------------------------
+# UPDATE_TASK_DESCRIPTION
+# Update only the description field for a task.
+UPDATE_TASK_DESCRIPTION = """
+    UPDATE ds_tasks
+    SET description = %s
+    WHERE id = %s
 """
 
 # -----------------------------------------------------------------------------
@@ -63,6 +76,7 @@ UPDATE_TASK = """
         plan_date = COALESCE(%s, plan_date),
         start_time = COALESCE(%s, start_time),
         end_time = COALESCE(%s, end_time),
+        user_id = COALESCE(%s, user_id)
     WHERE id = %s
 """
 
@@ -91,5 +105,5 @@ DELETE_DONE_TASKS = """
     UPDATE ds_tasks
     SET status = 0
     WHERE plan_date = %s
-      AND is_done = TRUE
+      AND is_done = TRUE and user_id = %s
 """

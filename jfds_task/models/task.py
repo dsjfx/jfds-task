@@ -38,6 +38,7 @@ class TaskCreate(BaseModel):
     plan_date: date
     start_time: Optional[time] = None
     end_time: Optional[time] = None
+    user_id: int
 
 class TaskUpdate(BaseModel):
     """
@@ -49,12 +50,19 @@ class TaskUpdate(BaseModel):
     plan_date: Optional[date] = None
     start_time: Optional[time] = None
     end_time: Optional[time] = None
+    user_id: Optional[int] = None
 
 class TaskToggleDone(BaseModel):
     """
     Model for toggling the completion status of a task.
     """
     is_done: bool
+
+class TaskDescriptionUpdate(BaseModel):
+    """
+    Model for updating only the description of a task.
+    """
+    description: str = Field(..., min_length=1, max_length=500)
 
 # Response model for returning task data in API responses
 class TaskResponse(BaseModel):
@@ -63,10 +71,12 @@ class TaskResponse(BaseModel):
     """
     id: int
     name: str
+    description: str
     plan_date: date
     start_time: Optional[str] = None
     end_time: Optional[str] = None
     is_done: bool
+    user_id: int
     created_at: str
     updated_at: str
 
