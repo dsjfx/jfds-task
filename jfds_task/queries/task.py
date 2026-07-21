@@ -19,6 +19,7 @@ GET_TASKS_BY_DATE = """
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
         is_done,
+        remark,
         user_id,
         DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
@@ -40,6 +41,7 @@ GET_TASK_BY_ID = """
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
         is_done,
+        remark,
         user_id,
         DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
@@ -52,16 +54,16 @@ GET_TASK_BY_ID = """
 # Insert a new task into `ds_tasks` with `name`, `status`, `plan_date`,
 # `start_time`, and `end_time`.
 CREATE_TASK = """
-    INSERT INTO ds_tasks (name, plan_date, start_time, end_time, user_id)
-    VALUES (%s, %s, %s, %s, %s)
+    INSERT INTO ds_tasks (name, plan_date, start_time, end_time, user_id, description)
+    VALUES (%s, %s, %s, %s, %s, %s)
 """
 
 # -----------------------------------------------------------------------------
-# UPDATE_TASK_DESCRIPTION
+# UPDATE_TASK_REMARK
 # Update only the description field for a task.
-UPDATE_TASK_DESCRIPTION = """
+UPDATE_TASK_REMARK = """
     UPDATE ds_tasks
-    SET description = %s
+    SET remark = %s
     WHERE id = %s
 """
 

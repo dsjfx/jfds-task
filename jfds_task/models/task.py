@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from datetime import date, time
 from typing import Optional
     
@@ -58,11 +58,11 @@ class TaskToggleDone(BaseModel):
     """
     is_done: bool
 
-class TaskDescriptionUpdate(BaseModel):
+class TaskRemarkUpdate(BaseModel):
     """
     Model for updating only the description of a task.
     """
-    description: str = Field(..., min_length=1, max_length=500)
+    remark: str = Field(..., min_length=1, max_length=500)
 
 # Response model for returning task data in API responses
 class TaskResponse(BaseModel):
@@ -71,14 +71,25 @@ class TaskResponse(BaseModel):
     """
     id: int
     name: str
-    description: str
+    description: str = Field("")
     plan_date: date
     start_time: Optional[str] = None
     end_time: Optional[str] = None
     is_done: bool
+    remark: str = Field("")
     user_id: int
     created_at: str
     updated_at: str
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def normalize_description(cls, v: any) -> str:
+        return v if v is not None else ""
+    
+    @field_validator('remark', mode='before')
+    @classmethod
+    def normalize_remark(cls, v: any) -> str:
+        return v if v is not None else ""
 
     class Config:
         from_attributes = True

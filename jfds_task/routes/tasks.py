@@ -6,7 +6,7 @@ from jfds_task.database import execute_query, execute_insert
 from jfds_task.queries.task import *
 from jfds_task.models import (
     ApiResponse, success, error, TaskCreate, TaskUpdate, TaskToggleDone, 
-    TaskDescriptionUpdate, TaskResponse
+    TaskRemarkUpdate, TaskResponse
 )
 
 
@@ -26,10 +26,18 @@ async def get_tasks_by_date(
     """
     try:
         rows = await execute_query(GET_TASKS_BY_DATE, (plan_date, current_user['id']))
-        return success(
-            data=rows if rows else [],
-            msg=f"Retrieved {plan_date} task successfully"
-        )
+        # print("Rows type:", type(rows))
+        if rows and isinstance(rows, (list, tuple)):
+            # print("First row type:", type(rows[0]))
+            # print("First row content:", rows[0])
+            # print("First row keys (if dict):", rows[0].keys() if isinstance(rows[0], dict) else "Not a dict")
+            tasks = [TaskResponse(**row) for row in rows]
+            return success(
+                data=tasks,
+                msg=f"Retrieved {plan_date} task successfully"
+            )
+        else:
+            return success(data=[], msg=f"Retrieved {plan_date} task successfully")
     except Exception as e:
         return error(
             msg=f"Failed to retrieve tasks for {plan_date}: {str(e)}",
@@ -47,9 +55,10 @@ async def create_task(
     The API inserts a new task with name, plan date, start time, end time, and user_id.
     If insertion succeeds, it fetches and returns the created task record.
     """
+    user_id = current_user['id']
     task_id = await execute_insert(
         CREATE_TASK,
-        (task.name, task.plan_date, task.start_time, task.end_time, task.user_id)
+        (task.name, task.plan_date, task.start_time, task.end_time, user_id, task.description)
     )
     
     if not task_id:
@@ -62,20 +71,21 @@ async def create_task(
     return success(data=row, msg="Task created successfully")
 
 
-@router.patch("/{task_id}/desc", response_model=ApiResponse[TaskResponse])
-async def update_task_description(
+@router.patch("/{task_id}/remark", response_model=ApiResponse[TaskResponse])
+async def update_task_remark(
     task_id: int, 
-    payload: TaskDescriptionUpdate,
+    payload: TaskRemarkUpdate,
     current_user: dict = Depends(get_current_user)
     ):
     """Update only the description for a task by ID."""
+    user_id = current_user['id']
     existing = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
     if not existing:
         raise HTTPException(status_code=404, detail="task not found")
 
     rows_affected = await execute_query(
-        UPDATE_TASK_DESCRIPTION,
-        (payload.description, task_id)
+        UPDATE_TASK_REMARK,
+        (payload.remark, task_id)
     )
 
     if rows_affected == 0:
