@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import List
 from datetime import date
@@ -24,13 +26,14 @@ async def get_tasks_by_date(
     This endpoint returns a list of task records for the provided plan_date.
     If no tasks exist for that date, it returns an empty list.
     """
+    logger = logging.getLogger(__name__)
     try:
         rows = await execute_query(GET_TASKS_BY_DATE, (plan_date, current_user['id']))
-        # print("Rows type:", type(rows))
+        logger.info("Rows type:", type(rows))
         if rows and isinstance(rows, (list, tuple)):
-            # print("First row type:", type(rows[0]))
-            # print("First row content:", rows[0])
-            # print("First row keys (if dict):", rows[0].keys() if isinstance(rows[0], dict) else "Not a dict")
+            logger.info("First row type:", type(rows[0]))
+            logger.info("First row content:", rows[0])
+            logger.info("First row keys (if dict):", rows[0].keys() if isinstance(rows[0], dict) else "Not a dict")
             tasks = [TaskResponse(**row) for row in rows]
             return success(
                 data=tasks,
@@ -85,7 +88,7 @@ async def update_task_remark(
 
     rows_affected = await execute_query(
         UPDATE_TASK_REMARK,
-        (payload.remark, task_id)
+        (payload.remark, task_id, user_id)
     )
 
     if rows_affected == 0:
@@ -106,23 +109,34 @@ async def update_task(
     This endpoint verifies the task exists, applies the provided updates,
     and then returns the refreshed task record.
     """
+    logger = logging.getLogger(__name__)
+
+    user_id = current_user['id']
     existing = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
     if not existing:
         raise HTTPException(status_code=404, detail="task not found")
-    
+
+    # logger.info(f"Executing SQL: {UPDATE_TASK}")
+    # logger.info(f"With params: {task.name}, {task.plan_date}, {task.start_time},{task.end_time},{user_id}, {task_id}")
     rows_affected = await execute_query(
         UPDATE_TASK,
         (
             task.name,
+            task.description,
             task.plan_date,
             task.start_time,
             task.end_time,
             task.user_id,
-            task_id
+            task_id,
+            user_id
         )
     )
     
     if rows_affected == 0:
+        logger.error(
+            f"Update failed for task_id={task_id}: no rows affected",
+            exc_info=True
+        )
         raise HTTPException(status_code=500, detail="update failed")
     
     row = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
@@ -140,13 +154,14 @@ async def toggle_task_done(
     This endpoint updates the is_done flag for the specified task ID.
     It returns the task after the completion state has been changed.
     """
+    user_id = current_user['id']
     existing = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
     if not existing:
         raise HTTPException(status_code=404, detail="task not found")
     
     rows_affected = await execute_query(
         TOGGLE_TASK_DONE,
-        (data.is_done, task_id)
+        (data.is_done, task_id, user_id)
     )
     
     if rows_affected == 0:
@@ -166,10 +181,11 @@ async def delete_task(
     Returns HTTP 204 No Content when the task is deleted.
     If the task does not exist, it returns a 404 error.
     """
-    rows_affected = await execute_query(DELETE_TASK, (task_id,))
+    rows_affected = await execute_query(DELETE_TASK, (task_id, current_user["id"]))
     if rows_affected == 0:
         raise HTTPException(status_code=404, detail="task not found")
     return success(msg="Task deleted successfully")
+
 
 @router.delete("/")
 async def clear_done_tasks(
@@ -184,3 +200,19 @@ async def clear_done_tasks(
     """
     await execute_query(DELETE_DONE_TASKS, (plan_date, current_user["id"]))
     return success(msg=f"All completed tasks for {plan_date} have been deleted successfully")
+
+
+@router.post("/backout/{task_id}")
+async def backout_task(
+    task_id: int,
+    current_user: dict = Depends(get_current_user)
+    ):
+    """Update status of a single task identified by its ID.
+
+    Returns HTTP 204 No Content when the task is deleted.
+    If the task does not exist, it returns a 404 error.
+    """
+    rows_affected = await execute_query(BACKOUT_TASK, (task_id, current_user["id"]))
+    if rows_affected == 0:
+        raise HTTPException(status_code=404, detail="task not found")
+    return success(msg="Task deleted successfully")

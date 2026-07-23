@@ -72,6 +72,7 @@ class TaskResponse(BaseModel):
     id: int
     name: str
     description: str = Field("")
+    status: int
     plan_date: date
     start_time: Optional[str] = None
     end_time: Optional[str] = None

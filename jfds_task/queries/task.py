@@ -15,6 +15,7 @@ GET_TASKS_BY_DATE = """
         id, 
         name,
         description,
+        status,
         plan_date,
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
@@ -24,7 +25,7 @@ GET_TASKS_BY_DATE = """
         DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
     FROM ds_tasks
-    WHERE status = 1 and plan_date = %s and user_id = %s
+    WHERE (status = 1 or status = 2) and plan_date = %s and user_id = %s
     ORDER BY is_done ASC, start_time ASC
 """
 
@@ -37,6 +38,7 @@ GET_TASK_BY_ID = """
         id, 
         name,
         description,
+        status,
         plan_date,
         TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
         TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
@@ -47,6 +49,7 @@ GET_TASK_BY_ID = """
         DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
     FROM ds_tasks
     WHERE id = %s
+    AND (status = 1 or status = 2)
 """
 
 # -----------------------------------------------------------------------------
@@ -65,6 +68,8 @@ UPDATE_TASK_REMARK = """
     UPDATE ds_tasks
     SET remark = %s
     WHERE id = %s
+    AND (status = 1 or status = 2)
+    AND user_id = %s
 """
 
 # -----------------------------------------------------------------------------
@@ -75,11 +80,14 @@ UPDATE_TASK = """
     UPDATE ds_tasks
     SET 
         name = COALESCE(%s, name),
+        description = COALESCE(%s, description),
         plan_date = COALESCE(%s, plan_date),
         start_time = COALESCE(%s, start_time),
         end_time = COALESCE(%s, end_time),
         user_id = COALESCE(%s, user_id)
     WHERE id = %s
+    AND (status = 1 or status = 2)
+    AND user_id = %s
 """
 
 # -----------------------------------------------------------------------------
@@ -89,6 +97,8 @@ TOGGLE_TASK_DONE = """
     UPDATE ds_tasks
     SET is_done = %s
     WHERE id = %s
+    AND (status = 1 or status = 2)
+    AND user_id = %s
 """
 
 # -----------------------------------------------------------------------------
@@ -98,6 +108,8 @@ DELETE_TASK = """
     UPDATE ds_tasks
     SET status = 0
     WHERE id = %s
+    AND user_id = %s
+    AND (status = 1 or status = 2)
 """
 
 # -----------------------------------------------------------------------------
@@ -107,5 +119,17 @@ DELETE_DONE_TASKS = """
     UPDATE ds_tasks
     SET status = 0
     WHERE plan_date = %s
-      AND is_done = TRUE and user_id = %s
+    AND user_id = %s
+    AND (status = 1 or status = 2)
+"""
+
+# -----------------------------------------------------------------------------
+# BACKOUT_TASK
+# Backout a single task identified by `id`.
+BACKOUT_TASK = """
+    UPDATE ds_tasks
+    SET status = 2
+    WHERE id = %s
+    AND user_id = %s
+    AND status = 1
 """

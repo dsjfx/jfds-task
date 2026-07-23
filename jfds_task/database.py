@@ -1,7 +1,9 @@
 import os
 import aiomysql
 from contextlib import asynccontextmanager
+from config import Config
 from dotenv import load_dotenv
+from jfds_task.utils.sql_debugger import debug_sql
 
 # Parse a .env file and then load all the variables found as 
 # environment variables.
@@ -93,6 +95,7 @@ async def close_pool():
         print("✅ The database connection pool has been closed.")
 
 
+@debug_sql(enabled=Config.SQL_DEBUG)
 async def execute_query(sql: str, params: tuple = None, fetch_one: bool = False):
     """
     A generic function to execute any SQL query (SELECT, INSERT, 
@@ -105,6 +108,9 @@ async def execute_query(sql: str, params: tuple = None, fetch_one: bool = False)
                   False returns all rows
     
     """
+    # print full sql with params, for debug only.
+    # print(f"Full SQL: {sql % params}")
+    
     # Gets the connection pool via get_pool()
     pool = await get_pool()
     # Acquires a connection from the pool
@@ -127,6 +133,7 @@ async def execute_query(sql: str, params: tuple = None, fetch_one: bool = False)
                 return cursor.rowcount
 
 
+@debug_sql(enabled=Config.SQL_DEBUG)
 async def execute_insert(sql: str, params: tuple = None):
     """
     Specifically handles INSERT operations and returns the 
