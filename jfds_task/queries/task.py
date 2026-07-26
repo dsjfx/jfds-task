@@ -30,6 +30,30 @@ GET_TASKS_BY_DATE = """
 """
 
 # -----------------------------------------------------------------------------
+# GET_TASKS_BY_DATE_RANGE
+# Retrieve tasks scheduled between a start date and an end date (inclusive).
+GET_TASKS_BY_DATE_RANGE = """
+    SELECT 
+        id, 
+        name,
+        description,
+        status,
+        plan_date,
+        TIME_FORMAT(start_time, '%%H:%%i') AS start_time,
+        TIME_FORMAT(end_time, '%%H:%%i') AS end_time,
+        is_done,
+        remark,
+        user_id,
+        DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS created_at,
+        DATE_FORMAT(updated_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS updated_at
+    FROM ds_tasks
+    WHERE (status = 1 or status = 2)
+      AND plan_date BETWEEN %s AND %s
+      AND user_id = %s
+    ORDER BY plan_date ASC, is_done ASC, start_time ASC
+"""
+
+# -----------------------------------------------------------------------------
 # GET_TASK_BY_ID
 # Retrieve a single task by its `id`. Returns all task fields with formatted
 # time and date strings.
@@ -128,8 +152,8 @@ DELETE_DONE_TASKS = """
 # Backout a single task identified by `id`.
 BACKOUT_TASK = """
     UPDATE ds_tasks
-    SET status = 2
+    SET status = %s
     WHERE id = %s
     AND user_id = %s
-    AND status = 1
+    AND status = %s
 """

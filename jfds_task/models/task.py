@@ -58,6 +58,13 @@ class TaskToggleDone(BaseModel):
     """
     is_done: bool
 
+class TaskBackoutOpt(BaseModel):
+    """
+    Model for backout or restore the task
+    """
+    new_status: int
+    old_status: int
+
 class TaskRemarkUpdate(BaseModel):
     """
     Model for updating only the description of a task.

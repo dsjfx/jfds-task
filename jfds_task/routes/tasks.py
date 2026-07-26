@@ -8,7 +8,7 @@ from jfds_task.database import execute_query, execute_insert
 from jfds_task.queries.task import *
 from jfds_task.models import (
     ApiResponse, success, error, TaskCreate, TaskUpdate, TaskToggleDone, 
-    TaskRemarkUpdate, TaskResponse
+    TaskRemarkUpdate, TaskResponse, TaskBackoutOpt
 )
 
 
@@ -44,6 +44,38 @@ async def get_tasks_by_date(
     except Exception as e:
         return error(
             msg=f"Failed to retrieve tasks for {plan_date}: {str(e)}",
+            code=500
+        )
+
+
+@router.get("/range", response_model=ApiResponse[List[TaskResponse]])
+async def get_tasks_by_date_range(
+    start_date: date = Query(..., description="start date, YYYY-MM-DD"),
+    end_date: date = Query(..., description="end date, YYYY-MM-DD"),
+    current_user: dict = Depends(get_current_user)
+):
+    """Retrieve all tasks scheduled between a start date and an end date.
+
+    This endpoint supports range queries such as a one-week view by passing
+    a start_date and end_date pair.
+    """
+    if end_date < start_date:
+        return error(msg="end_date must be on or after start_date", code=400)
+
+    logger = logging.getLogger(__name__)
+    try:
+        rows = await execute_query(
+            GET_TASKS_BY_DATE_RANGE,
+            (start_date, end_date, current_user['id'])
+        )
+        tasks = [TaskResponse(**row) for row in rows] if rows else []
+        return success(
+            data=tasks,
+            msg=f"Retrieved tasks from {start_date} to {end_date} successfully"
+        )
+    except Exception as e:
+        return error(
+            msg=f"Failed to retrieve tasks from {start_date} to {end_date}: {str(e)}",
             code=500
         )
 
@@ -205,6 +237,7 @@ async def clear_done_tasks(
 @router.post("/backout/{task_id}")
 async def backout_task(
     task_id: int,
+    data: TaskBackoutOpt,
     current_user: dict = Depends(get_current_user)
     ):
     """Update status of a single task identified by its ID.
@@ -212,7 +245,15 @@ async def backout_task(
     Returns HTTP 204 No Content when the task is deleted.
     If the task does not exist, it returns a 404 error.
     """
-    rows_affected = await execute_query(BACKOUT_TASK, (task_id, current_user["id"]))
-    if rows_affected == 0:
+    user_id = current_user['id']
+    existing = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
+    if not existing:
         raise HTTPException(status_code=404, detail="task not found")
-    return success(msg="Task deleted successfully")
+        
+    rows_affected = await execute_query(BACKOUT_TASK, (data.new_status, task_id, user_id, data.old_status))
+    if rows_affected == 0:
+        raise HTTPException(status_code=500, detail="backout failed")
+
+    row = await execute_query(GET_TASK_BY_ID, (task_id,), fetch_one=True)
+    
+    return success(data=row, msg="Task backout successfully")
